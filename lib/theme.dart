@@ -3,12 +3,22 @@
 import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 import 'models.dart';
-/// Base colours: a soft, slightly warm black.
+/// Base colours. Dark mode: a soft, slightly warm black.
+/// Light mode: a warm off-white, like magazine paper.
 class AppColors {
   static const bg = Color(0xFF0B0B0E);
   static const surface = Color(0xFF141418);
   static const surfaceHigh = Color(0xFF1D1D23);
   static const line = Color(0x1AFFFFFF); // white at 10%
+
+  static const lightBg = Color(0xFFF6F4F1);
+  static const lightSurface = Color(0xFFFFFFFF);
+  static const lightSurfaceHigh = Color(0xFFEDEAE6);
+  static const lightLine = Color(0x1A000000); // black at 10%
+
+  /// Near-black text colour, used on light backgrounds.
+  static const ink = Color(0xFF111114);
+
   /// StyleTS lilac, used before the user has picked an aesthetic.
   static const brand = Color(0xFFB8A1E3);
 }
@@ -39,59 +49,89 @@ TextStyle serif(
 Color onColor(Color c) =>
     ThemeData.estimateBrightnessForColor(c) == Brightness.dark
         ? Colors.white
-        : const Color(0xFF111114);
-/// [c] made light enough to read as text on the dark background.
-Color readable(Color c) =>
-    c.computeLuminance() < 0.15 ? Color.lerp(c, Colors.white, 0.4)! : c;
+        : AppColors.ink;
+/// [c] adjusted so it reads as text on the page background:
+/// made lighter on the dark background, darker on the light one.
+Color readable(Color c, [Brightness background = Brightness.dark]) {
+  if (background == Brightness.dark) {
+    return c.computeLuminance() < 0.15 ? Color.lerp(c, Colors.white, 0.4)! : c;
+  }
+  return c.computeLuminance() > 0.3 ? Color.lerp(c, Colors.black, 0.35)! : c;
+}
+
+/// Colours that follow Light / Dark mode. Screens use these instead of
+/// fixed colours like Colors.white70, so they work in both modes.
+extension ThemeColors on BuildContext {
+  bool get isDark => Theme.of(this).brightness == Brightness.dark;
+
+  /// Text and icon colour (white in dark mode, near-black in light mode)
+  /// at [alpha]. ink(0.7) replaces Colors.white70, and so on.
+  Color ink([double alpha = 1]) =>
+      Theme.of(this).colorScheme.onSurface.withValues(alpha: alpha);
+
+  /// The page background.
+  Color get background => Theme.of(this).scaffoldBackgroundColor;
+
+  /// [c] made readable as text on the page background.
+  Color readableText(Color c) => readable(c, Theme.of(this).brightness);
+}
+
 /// The app theme. [accent] is the colour of the user's aesthetic.
-ThemeData appTheme(Color accent) {
+/// [dark] picks Dark mode (the original look) or Light mode.
+ThemeData appTheme(Color accent, {bool dark = true}) {
+  final brightness = dark ? Brightness.dark : Brightness.light;
+  final ink = dark ? Colors.white : AppColors.ink; // text and icons
+  final surface = dark ? AppColors.surface : AppColors.lightSurface;
+  final surfaceHigh = dark ? AppColors.surfaceHigh : AppColors.lightSurfaceHigh;
+  final line = dark ? AppColors.line : AppColors.lightLine;
   final on = onColor(accent);
+  final accentText = readable(accent, brightness);
   final scheme =
   ColorScheme.fromSeed(
     seedColor: accent,
-    brightness: Brightness.dark,
+    brightness: brightness,
   ).copyWith(
     primary: accent,
     onPrimary: on,
-    surface: AppColors.surface,
-    onSurface: Colors.white,
-    surfaceContainerHigh: AppColors.surfaceHigh,
-    surfaceContainerHighest: AppColors.surfaceHigh,
-    outlineVariant: AppColors.line,
+    surface: surface,
+    onSurface: ink,
+    surfaceContainerHigh: surfaceHigh,
+    surfaceContainerHighest: surfaceHigh,
+    outlineVariant: line,
   );
   final field = OutlineInputBorder(
     borderRadius: BorderRadius.circular(16),
-    borderSide: const BorderSide(color: AppColors.line),
+    borderSide: BorderSide(color: line),
   );
   return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: brightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.bg,
+      scaffoldBackgroundColor: dark ? AppColors.bg : AppColors.lightBg,
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.05),
+        fillColor: ink.withValues(alpha: dark ? 0.05 : 0.04),
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
         border: field,
         enabledBorder: field,
         focusedBorder: field.copyWith(
           borderSide: BorderSide(color: accent, width: 1.6),
         ),
-        labelStyle: const TextStyle(color: Colors.white60),
+        labelStyle: TextStyle(color: ink.withValues(alpha: 0.6)),
         floatingLabelStyle: TextStyle(
-          color: readable(accent),
+          color: accentText,
           fontWeight: FontWeight.w600,
         ),
-        hintStyle: const TextStyle(color: Colors.white30),
-        prefixIconColor: Colors.white54,
-        suffixIconColor: Colors.white54,
+        hintStyle: TextStyle(color: ink.withValues(alpha: 0.3)),
+        prefixIconColor: ink.withValues(alpha: 0.54),
+        suffixIconColor: ink.withValues(alpha: 0.54),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: accent,
           foregroundColor: on,
-          disabledBackgroundColor: Colors.white.withValues(alpha: 0.08),
-          disabledForegroundColor: Colors.white38,
+          disabledBackgroundColor: ink.withValues(alpha: 0.08),
+          disabledForegroundColor: ink.withValues(alpha: 0.38),
           minimumSize: const Size(64, 56),
           padding: const EdgeInsets.symmetric(horizontal: 28),
           shape: const StadiumBorder(),
@@ -104,7 +144,7 @@ ThemeData appTheme(Color accent) {
       ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: readable(accent),
+        foregroundColor: accentText,
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
@@ -119,24 +159,25 @@ ThemeData appTheme(Color accent) {
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: AppColors.surfaceHigh,
+      backgroundColor: dark ? AppColors.surfaceHigh : AppColors.lightSurface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: AppColors.surface,
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
-      dragHandleColor: Colors.white24,
-      modalBarrierColor: Color(0xB3000000),
+      dragHandleColor: ink.withValues(alpha: 0.24),
+      modalBarrierColor: Color(dark ? 0xB3000000 : 0x66000000),
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: AppColors.surfaceHigh,
+      // Snack bars stay dark in Light mode too, so they stand out.
+      backgroundColor: dark ? AppColors.surfaceHigh : AppColors.ink,
       contentTextStyle: const TextStyle(color: Colors.white),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
@@ -145,7 +186,7 @@ ThemeData appTheme(Color accent) {
       selectionColor: accent.withValues(alpha: 0.35),
       selectionHandleColor: accent,
     ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: readable(accent)),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: accentText),
   );
 }
 /// An icon for each aesthetic.
@@ -178,7 +219,7 @@ String displayName(String email) {
   return name[0].toUpperCase() + name.substring(1);
 }
 // ======================= SHARED WIDGETS =======================
-/// Dark background with a soft coloured glow in the corner.
+/// Page background with a soft coloured glow in the corner.
 /// When [color] changes (a new aesthetic), the glow fades to the new colour.
 class GlowBackground extends StatelessWidget {
   const GlowBackground({
@@ -213,8 +254,10 @@ class GlowBackground extends StatelessWidget {
   }
   @override
   Widget build(BuildContext context) {
+    // Softer glows on the light background.
+    final strength = context.isDark ? 1.0 : 0.75;
     return ColoredBox(
-      color: AppColors.bg,
+      color: context.background,
       child: TweenAnimationBuilder<Color?>(
         tween: ColorTween(end: color),
         duration: const Duration(milliseconds: 450),
@@ -222,9 +265,9 @@ class GlowBackground extends StatelessWidget {
         builder: (context, c, child) => Stack(
           fit: StackFit.expand,
           children: [
-            _glow(const Alignment(-1.0, -1.1), c ?? color, 0.38, 1.1),
+            _glow(const Alignment(-1.0, -1.1), c ?? color, 0.38 * strength, 1.1),
             for (var i = 0; i < extra.length && i < _spots.length; i++)
-              _glow(_spots[i], extra[i], 0.2, 0.9),
+              _glow(_spots[i], extra[i], 0.2 * strength, 0.9),
             child!,
           ],
         ),
@@ -251,9 +294,10 @@ Widget build(BuildContext context) {
       filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.06),
+          // Dark mode: a hint of white. Light mode: milky white glass.
+          color: Colors.white.withValues(alpha: context.isDark ? 0.06 : 0.7),
           borderRadius: radius,
-          border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+          border: Border.all(color: context.ink(0.10)),
         ),
         child: Padding(padding: padding, child: child),
       ),
@@ -274,7 +318,7 @@ class Eyebrow extends StatelessWidget {
         fontSize: 11.5,
         fontWeight: FontWeight.w700,
         letterSpacing: 2.2,
-        color: color ?? Colors.white60,
+        color: color ?? context.ink(0.6),
       ),
     );
   }
@@ -307,18 +351,22 @@ return Material(
           child: Row(
           mainAxisSize: MainAxisSize.min,
             children: [
-            Icon(aestheticIcon(aesthetic.id), size: 16, color: readable(c)),
+            Icon(
+              aestheticIcon(aesthetic.id),
+              size: 16,
+              color: context.readableText(c),
+            ),
                 const SizedBox(width: 8),
                 Text(aesthetic.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: context.ink(),
                   ),
                 ),
               if (trailing != null) ...[
                 const SizedBox(width: 6),
-                Icon(trailing, size: 16, color: Colors.white60),
+                Icon(trailing, size: 16, color: context.ink(0.6)),
               ],
             ],
           ),

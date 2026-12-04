@@ -84,9 +84,9 @@ class _AuthScreenState extends State<AuthScreen> {
                     const SizedBox(height: 16),
                     const _PaletteBar(),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'Save your fits. Own your vibe.',
-                      style: TextStyle(fontSize: 16, color: Colors.white70),
+                      style: TextStyle(fontSize: 16, color: context.ink(0.7)),
                     ),
                     const SizedBox(height: 32),
                     GlassPanel(
@@ -165,16 +165,20 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const Row(
+                    Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.lock_outline, size: 14, color: Colors.white38),
-                        SizedBox(width: 6),
+                        Icon(
+                          Icons.lock_outline,
+                          size: 14,
+                          color: context.ink(0.38),
+                        ),
+                        const SizedBox(width: 6),
                         Text(
                           'Saved only on this device',
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: Colors.white38,
+                            color: context.ink(0.38),
                           ),
                         ),
                       ],
@@ -245,7 +249,7 @@ class _ModeToggle extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
-                  color: selected ? cs.onPrimary : Colors.white70,
+                  color: selected ? cs.onPrimary : context.ink(0.7),
                 ),
                 child: Text(label),
               ),
@@ -258,7 +262,7 @@ class _ModeToggle extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: context.ink(0.06),
         borderRadius: BorderRadius.circular(99),
       ),
       child: Stack(

@@ -14,11 +14,15 @@ class WardrobeScreen extends StatefulWidget {
     required this.user,
     required this.onChangeStyle,
     required this.onLogout,
+    required this.onToggleTheme,
   });
 
   final User user;
   final VoidCallback onChangeStyle;
   final VoidCallback onLogout;
+
+  /// Switches between Light and Dark mode (the sun / moon button).
+  final VoidCallback onToggleTheme;
 
   @override
   State<WardrobeScreen> createState() => _WardrobeScreenState();
@@ -137,6 +141,11 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
 
   Widget _header(Aesthetic mine, bool narrow) {
     final n = _outfits.length;
+    final dark = context.isDark;
+    final roundButton = IconButton.styleFrom(
+      backgroundColor: context.ink(0.06),
+      foregroundColor: context.ink(0.7),
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 12, 20),
       child: Column(
@@ -158,17 +167,25 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                   padding: const EdgeInsets.only(right: 8),
                   child: Text(
                     widget.user.email,
-                    style: const TextStyle(color: Colors.white54),
+                    style: TextStyle(color: context.ink(0.54)),
                   ),
                 ),
+              // Light / Dark toggle. The choice is saved by ThemePrefs.
+              IconButton(
+                tooltip: dark ? 'Switch to light mode' : 'Switch to dark mode',
+                onPressed: widget.onToggleTheme,
+                icon: Icon(
+                  dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                  size: 20,
+                ),
+                style: roundButton,
+              ),
+              const SizedBox(width: 4),
               IconButton(
                 tooltip: 'Log out',
                 onPressed: widget.onLogout,
                 icon: const Icon(Icons.logout_rounded, size: 20),
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: 0.06),
-                  foregroundColor: Colors.white70,
-                ),
+                style: roundButton,
               ),
             ],
           ),
@@ -179,14 +196,14 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                 : n == 1
                 ? '1 fit saved'
                 : '$n fits saved',
-            color: readable(Color(mine.color)),
+            color: context.readableText(Color(mine.color)),
           ),
           const SizedBox(height: 8),
           Text('My Wardrobe', style: serif(narrow ? 42 : 54)),
           const SizedBox(height: 8),
           Text(
             mine.vibe,
-            style: const TextStyle(fontSize: 15, color: Colors.white60),
+            style: TextStyle(fontSize: 15, color: context.ink(0.6)),
           ),
         ],
       ),
@@ -265,9 +282,9 @@ class _OutfitTile extends StatelessWidget {
                 fit: BoxFit.cover,
                 gaplessPlayback: true,
                 cacheWidth: 720, // decode small: faster, less memory
-                errorBuilder: (_, _, _) => const ColoredBox(
-                  color: AppColors.surfaceHigh,
-                  child: Center(child: Icon(Icons.broken_image_outlined)),
+                errorBuilder: (_, _, _) => ColoredBox(
+                  color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                  child: const Center(child: Icon(Icons.broken_image_outlined)),
                 ),
               ),
             ),
@@ -349,7 +366,7 @@ class _EmptyWardrobe extends StatelessWidget {
             child: Icon(
               aestheticIcon(aesthetic.id),
               size: 46,
-              color: readable(c),
+              color: context.readableText(c),
             ),
           ),
           const SizedBox(height: 24),
@@ -359,10 +376,10 @@ class _EmptyWardrobe extends StatelessWidget {
             style: serif(28),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Add a photo of your first fit and it will live here.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, height: 1.4, color: Colors.white60),
+            style: TextStyle(fontSize: 15, height: 1.4, color: context.ink(0.6)),
           ),
           const SizedBox(height: 28),
           FilledButton.icon(

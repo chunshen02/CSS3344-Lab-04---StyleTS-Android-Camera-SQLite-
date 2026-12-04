@@ -1,9 +1,8 @@
 // STAGE 3: full-screen camera using the official `camera` package.
 // Returns the photo as bytes (Uint8List) with Navigator.pop,
 // or null if the user closes it.
-import 'dart:typed_data';
-
 import 'package:camera/camera.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
@@ -118,81 +117,85 @@ class _CameraScreenState extends State<CameraScreen>
   @override
   Widget build(BuildContext context) {
     final c = _controller;
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Column(
-          children: [
-            const Padding(
-              padding: EdgeInsets.only(top: 14, bottom: 12),
-              child: Eyebrow('Frame your whole fit', color: Colors.white70),
-            ),
-            Expanded(
-              child: Center(
-                child: _error != null
-                    ? Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white),
-                        ),
-                      )
-                    : (c == null || !c.value.isInitialized)
-                    ? const CircularProgressIndicator()
-                    : Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(24),
-                          child: CameraPreview(c),
-                        ),
-                      ),
+    // The camera page is always black: keep light status-bar icons.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: Column(
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 14, bottom: 12),
+                child: Eyebrow('Frame your whole fit', color: Colors.white70),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  IconButton(
-                    tooltip: 'Close',
-                    iconSize: 32,
-                    color: Colors.white,
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                  // Shutter button
-                  GestureDetector(
-                    onTap: _capture,
-                    child: Container(
-                      width: 76,
-                      height: 76,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 4),
-                      ),
-                      padding: const EdgeInsets.all(5),
-                      child: DecoratedBox(
+              Expanded(
+                child: Center(
+                  child: _error != null
+                      ? Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            _error!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                        )
+                      : (c == null || !c.value.isInitialized)
+                      ? const CircularProgressIndicator()
+                      : Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(24),
+                            child: CameraPreview(c),
+                          ),
+                        ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    IconButton(
+                      tooltip: 'Close',
+                      iconSize: 32,
+                      color: Colors.white,
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    // Shutter button
+                    GestureDetector(
+                      onTap: _capture,
+                      child: Container(
+                        width: 76,
+                        height: 76,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: _busy ? Colors.white38 : Colors.white,
+                          border: Border.all(color: Colors.white, width: 4),
+                        ),
+                        padding: const EdgeInsets.all(5),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: _busy ? Colors.white38 : Colors.white,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Switch camera',
-                    iconSize: 32,
-                    color: Colors.white,
-                    icon: const Icon(Icons.cameraswitch),
-                    onPressed: _cameras.length < 2
-                        ? null
-                        : () => _start((_index + 1) % _cameras.length),
-                  ),
-                ],
+                    IconButton(
+                      tooltip: 'Switch camera',
+                      iconSize: 32,
+                      color: Colors.white,
+                      icon: const Icon(Icons.cameraswitch),
+                      onPressed: _cameras.length < 2
+                          ? null
+                          : () => _start((_index + 1) % _cameras.length),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

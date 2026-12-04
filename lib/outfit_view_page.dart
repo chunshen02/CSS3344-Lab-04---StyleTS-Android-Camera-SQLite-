@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'models.dart';
@@ -48,98 +49,103 @@ class OutfitViewPage extends StatelessWidget {
       side: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
     );
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Pinch to zoom.
-          InteractiveViewer(
-            maxScale: 4,
-            child: Center(
-              child: Hero(
-                tag: 'outfit-${outfit.id}',
-                child: Image.memory(
-                  outfit.image,
-                  fit: BoxFit.contain,
-                  gaplessPlayback: true,
-                ),
-              ),
-            ),
-          ),
-          // Title and notes over a dark fade at the bottom.
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: IgnorePointer(
-              child: Container(
-                width: double.infinity,
-                padding: EdgeInsets.fromLTRB(
-                  24,
-                  96,
-                  24,
-                  28 + MediaQuery.paddingOf(context).bottom,
-                ),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, Color(0xE6000000)],
+    // This page is always black, so keep light status-bar icons,
+    // also when the app is in Light mode.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Pinch to zoom.
+            InteractiveViewer(
+              maxScale: 4,
+              child: Center(
+                child: Hero(
+                  tag: 'outfit-${outfit.id}',
+                  child: Image.memory(
+                    outfit.image,
+                    fit: BoxFit.contain,
+                    gaplessPlayback: true,
                   ),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Eyebrow(
-                      '${a?.name ?? outfit.category} · '
-                      '${formatDate(outfit.createdAt)}',
-                      color: accent,
+              ),
+            ),
+            // Title and notes over a dark fade at the bottom.
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: IgnorePointer(
+                child: Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.fromLTRB(
+                    24,
+                    96,
+                    24,
+                    28 + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.transparent, Color(0xE6000000)],
                     ),
-                    const SizedBox(height: 8),
-                    Text(outfit.title, style: serif(32, color: Colors.white)),
-                    if (outfit.notes.isNotEmpty) ...[
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Eyebrow(
+                        '${a?.name ?? outfit.category} · '
+                        '${formatDate(outfit.createdAt)}',
+                        color: accent,
+                      ),
                       const SizedBox(height: 8),
-                      Text(
-                        outfit.notes,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          height: 1.4,
-                          color: Colors.white70,
+                      Text(outfit.title, style: serif(32, color: Colors.white)),
+                      if (outfit.notes.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          outfit.notes,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            height: 1.4,
+                            color: Colors.white70,
+                          ),
                         ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // Close and delete buttons.
+            Align(
+              alignment: Alignment.topCenter,
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Close',
+                        style: buttonStyle,
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => Navigator.pop(context, false),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        tooltip: 'Delete',
+                        style: buttonStyle,
+                        icon: const Icon(Icons.delete_outline_rounded),
+                        onPressed: () => _confirmDelete(context),
                       ),
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-          // Close and delete buttons.
-          Align(
-            alignment: Alignment.topCenter,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Close',
-                      style: buttonStyle,
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => Navigator.pop(context, false),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      tooltip: 'Delete',
-                      style: buttonStyle,
-                      icon: const Icon(Icons.delete_outline_rounded),
-                      onPressed: () => _confirmDelete(context),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

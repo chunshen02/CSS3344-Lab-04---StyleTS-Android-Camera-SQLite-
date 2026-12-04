@@ -154,11 +154,9 @@ class _PhotoBox extends StatelessWidget {
             children: [
               if (image == null)
                 CustomPaint(
-                  foregroundPainter: _DashedBorder(
-                    Colors.white.withValues(alpha: 0.22),
-                  ),
+                  foregroundPainter: _DashedBorder(context.ink(0.22)),
                   child: ColoredBox(
-                    color: Colors.white.withValues(alpha: 0.03),
+                    color: context.ink(0.03),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -172,7 +170,7 @@ class _PhotoBox extends StatelessWidget {
                           child: Icon(
                             Icons.photo_camera_outlined,
                             size: 30,
-                            color: readable(accent),
+                            color: context.readableText(accent),
                           ),
                         ),
                         const SizedBox(height: 14),
@@ -184,11 +182,11 @@ class _PhotoBox extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
+                        Text(
                           'Stand back so the whole fit is in frame',
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: Colors.white54,
+                            color: context.ink(0.54),
                           ),
                         ),
                       ],

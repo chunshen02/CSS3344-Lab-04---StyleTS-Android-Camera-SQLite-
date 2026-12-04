@@ -6,16 +6,23 @@ import 'auth_screen.dart';
 import 'database.dart';
 import 'models.dart';
 import 'theme.dart';
+import 'theme_prefs.dart';
 import 'wardrobe_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   db = await AppDatabase.open();
-  runApp(const StyleApp());
+  // Light or Dark, as the user left it last time (kept encrypted with a key
+  // from the Android Keystore).
+  final isDarkMode = await ThemePrefs.loadThemeMode();
+  runApp(StyleApp(isDarkMode: isDarkMode));
 }
 
 class StyleApp extends StatefulWidget {
-  const StyleApp({super.key});
+  const StyleApp({super.key, this.isDarkMode = true});
+
+  /// The mode to start in, loaded by ThemePrefs.loadThemeMode().
+  final bool isDarkMode;
 
   @override
   State<StyleApp> createState() => _StyleAppState();
@@ -24,6 +31,14 @@ class StyleApp extends StatefulWidget {
 class _StyleAppState extends State<StyleApp> {
   User? _user;
   bool _changingStyle = false;
+  late bool _isDarkMode = widget.isDarkMode;
+
+  /// The sun / moon button in the wardrobe header: switch the mode
+  /// and save the choice for the next start.
+  void _toggleTheme() {
+    setState(() => _isDarkMode = !_isDarkMode);
+    ThemePrefs.saveThemeMode(_isDarkMode);
+  }
 
   void _onLogin(User u) => setState(() {
     _user = u;
@@ -62,20 +77,32 @@ class _StyleAppState extends State<StyleApp> {
         user: _user!,
         onChangeStyle: () => setState(() => _changingStyle = true),
         onLogout: _logout,
+        onToggleTheme: _toggleTheme,
       );
     }
 
     return MaterialApp(
       title: 'StyleTS',
       debugShowCheckedModeBanner: false,
-      theme: appTheme(accent),
-      // Light status-bar icons on the dark background (Android).
+      theme: appTheme(accent, dark: false),
+      darkTheme: appTheme(accent),
+      themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
+      // Status-bar and navigation-bar icons that show on the background:
+      // light icons in Dark mode, dark icons in Light mode (Android).
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light.copyWith(
-          statusBarColor: Colors.transparent,
-          systemNavigationBarColor: AppColors.bg,
-          systemNavigationBarIconBrightness: Brightness.light,
-        ),
+        value:
+            (_isDarkMode
+                    ? SystemUiOverlayStyle.light
+                    : SystemUiOverlayStyle.dark)
+                .copyWith(
+                  statusBarColor: Colors.transparent,
+                  systemNavigationBarColor: _isDarkMode
+                      ? AppColors.bg
+                      : AppColors.lightBg,
+                  systemNavigationBarIconBrightness: _isDarkMode
+                      ? Brightness.light
+                      : Brightness.dark,
+                ),
         child: child!,
       ),
       // Screens fade and slide in when they change.

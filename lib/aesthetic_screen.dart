@@ -37,9 +37,10 @@ class _AestheticPickerScreenState extends State<AestheticPickerScreen> {
     final picked = aestheticById(_selected);
     final accent = picked == null ? AppColors.brand : Color(picked.color);
 
-    // The whole screen takes the colour of the card you tap.
+    // The whole screen takes the colour of the card you tap,
+    // in the Light or Dark mode the app is using.
     return AnimatedTheme(
-      data: appTheme(accent),
+      data: appTheme(accent, dark: context.isDark),
       child: Scaffold(
         extendBody: true,
         body: GlowBackground(
@@ -102,7 +103,7 @@ class _AestheticPickerScreenState extends State<AestheticPickerScreen> {
             onPressed: widget.onLogout,
             icon: const Icon(Icons.logout_rounded, size: 18),
             label: const Text('Log out'),
-            style: TextButton.styleFrom(foregroundColor: Colors.white70),
+            style: TextButton.styleFrom(foregroundColor: context.ink(0.7)),
           ),
         ],
       ),
@@ -125,7 +126,7 @@ class _AestheticPickerScreenState extends State<AestheticPickerScreen> {
                   text: 'vibe?',
                   style: TextStyle(
                     fontStyle: FontStyle.italic,
-                    color: readable(accent),
+                    color: context.readableText(accent),
                   ),
                 ),
               ],
@@ -133,18 +134,19 @@ class _AestheticPickerScreenState extends State<AestheticPickerScreen> {
             style: serif(44),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Pick the aesthetic that feels most like you. '
             'You can change it any time.',
-            style: TextStyle(fontSize: 15, height: 1.45, color: Colors.white60),
+            style: TextStyle(fontSize: 15, height: 1.45, color: context.ink(0.6)),
           ),
         ],
       ),
     );
   }
 
-  /// "Save my aesthetic" button, floating over a dark fade at the bottom.
+  /// "Save my aesthetic" button, floating over a fade at the bottom.
   Widget _saveBar(Aesthetic? picked) {
+    final bg = context.background;
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -152,9 +154,9 @@ class _AestheticPickerScreenState extends State<AestheticPickerScreen> {
           end: Alignment.bottomCenter,
           stops: const [0, 0.45, 1],
           colors: [
-            AppColors.bg.withValues(alpha: 0),
-            AppColors.bg.withValues(alpha: 0.9),
-            AppColors.bg,
+            bg.withValues(alpha: 0),
+            bg.withValues(alpha: 0.9),
+            bg,
           ],
         ),
       ),
@@ -215,11 +217,11 @@ class _AestheticCard extends StatelessWidget {
             stops: const [0, 0.8],
             colors: [
               c.withValues(alpha: selected ? 0.85 : 0.5),
-              const Color(0xFF16161B),
+              context.isDark ? const Color(0xFF16161B) : AppColors.lightSurface,
             ],
           ),
           border: Border.all(
-            color: selected ? c : Colors.white.withValues(alpha: 0.08),
+            color: selected ? c : context.ink(0.08),
             width: selected ? 2 : 1,
           ),
           boxShadow: [
@@ -277,7 +279,7 @@ class _AestheticCard extends StatelessWidget {
                                   18,
                                   weight: FontWeight.w400,
                                   style: FontStyle.italic,
-                                  color: Colors.white38,
+                                  color: context.ink(0.38),
                                 ),
                               ),
                       ),
@@ -290,10 +292,10 @@ class _AestheticCard extends StatelessWidget {
                     a.vibe,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       height: 1.35,
-                      color: Colors.white70,
+                      color: context.ink(0.7),
                     ),
                   ),
                 ],
